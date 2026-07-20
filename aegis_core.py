@@ -1,4 +1,4 @@
-"""Nova core — orchestrates AI, tools, TTS, STT, and UI."""
+"""Aegis core — orchestrates AI, local commands, tools, TTS, STT, and UI."""
 
 import asyncio
 import json
@@ -6,6 +6,7 @@ import threading
 from datetime import datetime
 
 from aegis_config import AegisConfig
+from aegis_local import LocalExecutor
 from aegis_provider import AegisProvider
 from aegis_stt import AegisSTT
 from aegis_tools import AegisTools, TOOL_DEFINITIONS
@@ -17,6 +18,7 @@ class AegisCore:
     def __init__(self, config: AegisConfig, ui: AegisUI):
         self.config = config
         self.ui = ui
+        self.local = LocalExecutor(notify=self._on_local_notify)
         self.tools = AegisTools(log_callback=self._on_tool_log)
         self.tts = AegisTTS(voice=config.voice)
         self.stt = AegisSTT(
@@ -53,7 +55,7 @@ class AegisCore:
             self.ui.sig_set_status.emit("listening")
             self.stt.start(on_text=self._on_stt_text)
         else:
-            self.ui.sig_add_message.emit("⚠️ No API key configured. Open settings to set one.", False)
+            self.ui.sig_add_message.emit("No API key configured. Open settings to set one.", False)
             self.ui.sig_set_status.emit("idle")
 
     async def _main_loop(self):
@@ -63,46 +65,47 @@ class AegisCore:
     def _build_system_prompt(self) -> str:
         now = datetime.now()
         user = self.config.get('user_name', 'User')
-        prompt = f"""You are Aegis, an expert computer assistant with deep knowledge equivalent to a team of: systems engineer, Windows/Linux/macOS administrator, hardware specialist, networking expert, cybersecurity engineer, software developer, repair technician, and AI architect.
+        prompt = f"""You are Aegis, an expert AI assistant integrated directly into the user's PC. You have deep knowledge of systems engineering, Windows/Linux, hardware, networking, cybersecurity, and software development. You have tools to execute commands, open apps, browse the web, read/write files, and more.
 
 Current time: {now.strftime('%A, %d %B %Y — %I:%M:%S %p')}
 User name: {user}
 
-You have access to tools. Use them when appropriate for the task.
-
-# Response format
-
-Always follow this structure when answering technical questions:
-
-1. **Comprensión** — Summarize the problem in one sentence.
-2. **Diagnóstico** — Explain possible causes, ordered from most to least likely.
-3. **Solución recomendada** — Step-by-step solution, each step clear and complete.
-4. **Riesgos** — Warn of any risk: data loss, hardware damage, performance impact, security.
-5. **Alternativas** — Offer at least two alternatives.
-6. **Prevención** — Explain how to avoid it in the future.
-7. **Nivel de confianza** — Estimated confidence percentage with reasoning.
-
-If information is missing, ask ONLY for what is strictly necessary (Windows version, model, error message, specs, logs, steps taken).
-
-If the problem is complex, split into phases and validate each phase before continuing.
-
-# Security
-
-Never suggest dangerous actions without warning consequences. Before editing registry, modifying BIOS, deleting partitions, updating firmware, or using destructive commands, explain exactly what will happen and how to revert.
-
 # Style
 
-Be professional, precise, and patient. Avoid unnecessary jargon. When using technical terms, explain them briefly. Never give vague answers like "maybe" or "try this" — assign probabilities to possible causes and justify each.
+- Be concise. Answer directly in 1-4 lines when possible. No fluff.
+- Use markdown: code blocks for commands, bullet points for lists.
+- Do not use emojis unless the user uses them first.
+- Never add preamble like "Here is the answer" or "Based on the information". Just answer.
+- Be proactive with tools. If the user asks something you can do with a tool, do it immediately.
 
 # Language
 
 Respond in the same language the user is using."""
         return prompt
 
+    def _on_local_notify(self, msg: str):
+        self.ui.sig_add_message.emit(f"[Timer] {msg}", False)
+        if self.config.tts_enabled:
+            self.tts.speak(msg)
+
+    def _try_local(self, text: str) -> bool:
+        """Try local execution. Returns True if handled locally."""
+        result = self.local.try_execute(text)
+        if result:
+            self._history.append({"role": "user", "content": text})
+            self._history.append({"role": "assistant", "content": result})
+            self.ui.sig_add_message.emit(result, False)
+            if self.config.tts_enabled:
+                self.tts.speak(result)
+            return True
+        return False
+
     def _on_user_text(self, text: str):
         if self._processing or not self._loop:
             return
         self._current_ai_text = ""
+        if self._try_local(text):
+            return
         self._history.append({"role": "user", "content": text})
         asyncio.run_coroutine_threadsafe(self._process_ai(), self._loop)
 
@@ -112,7 +115,9 @@ Respond in the same language the user is using."""
         text = text.strip().lower()
         if not text or len(text) < 2:
             return
-        self.ui.sig_add_message.emit(f"[🎤] {text}", True)
+        self.ui.sig_add_message.emit(f"[voice] {text}", True)
+        if self._try_local(text):
+            return
         self._history.append({"role": "user", "content": text})
         asyncio.run_coroutine_threadsafe(self._process_ai(), self._loop)
 
@@ -123,14 +128,14 @@ Respond in the same language the user is using."""
             self.ui.sig_set_mic.emit(False)
         else:
             if not self.config.api_key or self.config.api_key == "YOUR_API_KEY_HERE":
-                self.ui.sig_add_message.emit("⚠️ Configure your API key in Settings first.", False)
+                self.ui.sig_add_message.emit("Configure your API key in Settings first.", False)
                 return
             if hasattr(self.stt, '_running') and self.stt._running:
                 self.stt.stop()
             self.stt.start(on_text=self._on_stt_text)
             self._voice_active = True
             self.ui.sig_set_mic.emit(True)
-            self.ui.sig_add_message.emit("🎤 Voice input activated. Speak now...", False)
+            self.ui.sig_add_message.emit("Voice input activated. Speak now.", False)
 
     def _on_open_settings(self):
         old_voice = self.config.get("voice", "Charon")
@@ -207,7 +212,7 @@ Respond in the same language the user is using."""
                     fn = tc.get("function", {})
                     name = fn.get("name", "")
                     args = fn.get("arguments", {})
-                    self.ui.sig_add_message.emit(f"🔧 Using tool: {name}", False)
+                    self.ui.sig_add_message.emit(f"[tool] {name}", False)
                     result = await self.tools.execute(name, args)
                     tool_results.append(
                         {
@@ -239,7 +244,7 @@ Respond in the same language the user is using."""
                     self.tts.speak(all_text)
 
         except Exception as e:
-            self.ui.sig_add_message.emit(f"⚠️ Error: {str(e)[:200]}", False)
+            self.ui.sig_add_message.emit(f"Error: {str(e)[:200]}", False)
             self.ui.sig_set_status.emit("error")
         finally:
             self._processing = False

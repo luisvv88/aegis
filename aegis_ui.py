@@ -148,7 +148,7 @@ class SettingsDialog(QDialog):
         layout.setSpacing(12)
         layout.setContentsMargins(20, 20, 20, 20)
 
-        title = QLabel("⚙️ Aegis Configuration")
+        title = QLabel("Aegis Configuration")
         title.setStyleSheet("font-size: 18px; font-weight: bold; padding-bottom: 12px;")
         layout.addRow(title)
 
@@ -290,7 +290,7 @@ class AegisUI(QMainWindow):
         }
         label = labels.get(status, "Aegis")
         if status == "listening" and self.config.get("stt_enabled"):
-            label = "🎤 Listening..."
+            label = "Listening..."
         self.status_label.setText(label)
         QApplication.processEvents()
 
@@ -341,7 +341,7 @@ class AegisUI(QMainWindow):
         self.model_label.setStyleSheet(f"color: {self.theme['text_sec']}; font-size: 12px; padding-right: 8px;")
         header_layout.addWidget(self.model_label)
 
-        settings_btn = QPushButton("⚙")
+        settings_btn = QPushButton("Config")
         settings_btn.setFixedSize(32, 32)
         settings_btn.setStyleSheet(f"""
             QPushButton {{ background: {self.theme['surface2']}; color: {self.theme['text']}; 
@@ -358,7 +358,7 @@ class AegisUI(QMainWindow):
         main_layout.addWidget(self.chat, 1)
 
         self.chat.add_message(
-            "✨ Hello! I'm Aegis, your expert AI assistant.\nAsk me anything, or use the mic to speak.",
+            "Aegis ready. Ask me anything or use the mic.",
             False,
         )
 
@@ -369,9 +369,9 @@ class AegisUI(QMainWindow):
         input_layout.setContentsMargins(8, 8, 8, 8)
         input_layout.setSpacing(6)
 
-        self.mic_btn = QPushButton("🎤")
+        self.mic_btn = QPushButton("Mic")
         self.mic_btn.setFixedSize(40, 40)
-        self.mic_btn.setToolTip("Toggle voice input")
+        self.mic_btn.setToolTip("Voice input")
         self.mic_btn.setStyleSheet(self._btn_style())
         self.mic_btn.clicked.connect(self.toggle_voice.emit)
         input_layout.addWidget(self.mic_btn)
@@ -387,7 +387,7 @@ class AegisUI(QMainWindow):
         self.input_field.returnPressed.connect(self._on_send)
         input_layout.addWidget(self.input_field, 1)
 
-        self.send_btn = QPushButton("→")
+        self.send_btn = QPushButton("Send")
         self.send_btn.setFixedSize(40, 40)
         self.send_btn.setToolTip("Send")
         self.send_btn.setStyleSheet(self._btn_style())
@@ -433,7 +433,7 @@ class AegisUI(QMainWindow):
         }
         label = labels.get(status, "Aegis")
         if status == "listening" and self.config.get("stt_enabled"):
-            label = "🎤 Listening..."
+            label = "Listening..."
 
         self.status_label.setText(label)
         QApplication.processEvents()

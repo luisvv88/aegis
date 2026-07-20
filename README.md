@@ -11,7 +11,8 @@
 - **Interfaz de chat** — UI moderna en PyQt6 con temas oscuro/claro/púrpura
 - **Entrada por voz** — STT offline con Vosk (modelo español incluido)
 - **Salida por voz** — TTS con edge-tts, 9 voces en español e inglés
-- **Llamada de herramientas** — Aegis puede ejecutar comandos, abrir apps/sitios/archivos, buscar en la web, gestionar recordatorios y más
+- **Comandos locales** — +50 comandos ejecutados sin llamar a la API (sistema, red, apps, archivos, energía, clima, calculadora, notas, temporizador, capturas, clipboard, conversiones, búsqueda web, ventanas, sonido y más)
+- **Llamada de herramientas vía IA** — Para tareas complejas, Aegis usa function calling con DeepSeek
 - **Respuestas en streaming** — Salida de token por token en tiempo real
 - **Configuración persistente** — Ajustes guardados en `config/config.json`
 - **API key por entorno** — Sin secretos en el código, usa `OPENROUTER_API_KEY`
@@ -66,10 +67,10 @@ python main.py
 Escribe en la caja de chat y presiona Enter. Aegis responde con texto en streaming.
 
 ### Entrada por voz
-Haz clic en el botón 🎤 y habla. Aegis transcribe offline mediante Vosk y procesa tu solicitud. Vuelve a hacer clic para detener.
+Haz clic en el botón **Mic** y habla. Aegis transcribe offline mediante Vosk y procesa tu solicitud. Vuelve a hacer clic para detener.
 
 ### Configuración
-Haz clic en el engranaje ⚙ para configurar:
+Haz clic en el botón **Config** para configurar:
 - Clave de API, URL base, modelo
 - Voz (TTS)
 - Tema (oscuro/claro/púrpura)
@@ -78,16 +79,92 @@ Haz clic en el engranaje ⚙ para configurar:
 
 ---
 
-## Herramientas
+## Comandos locales (sin IA)
 
-Aegis puede usar estas herramientas mediante function calling de la IA:
+Aegis ejecuta estos comandos **sin llamar a la API** — respuesta instantánea:
+
+### Sistema
+| Comando | Ejemplo |
+|---------|---------|
+| CPU | `cpu`, `procesador` |
+| RAM | `ram`, `memoria` |
+| Disco | `disco`, `espacio libre` |
+| Batería | `bateria`, `battery` |
+| Sistema | `sistema`, `specs` |
+| Uptime | `uptime`, `tiempo activo` |
+| Temperatura | `temperatura`, `temp` |
+
+### Abrir
+| Comando | Ejemplo |
+|---------|---------|
+| Apps | `abre chrome`, `abre notepad`, `abre code` |
+| Carpetas | `abre descargas`, `abre documentos` |
+| Sitios | `abre youtube`, `abre github`, `abre gmail` |
+| Archivos | `abre C:\Users\...` |
+
+### Red
+| Comando | Ejemplo |
+|---------|---------|
+| IP | `ip`, `mi ip` |
+| Internet | `internet`, `conexion` |
+| MAC | `mac address` |
+
+### Energía
+| Comando | Ejemplo |
+|---------|---------|
+| Apagar | `apagar`, `shutdown` |
+| Reiniciar | `reiniciar`, `restart` |
+| Bloquear | `bloquear`, `lock` |
+| Suspender | `sleep`, `suspender` |
+| Cancelar | `cancelar apagado` |
+
+### Procesos
+| Comando | Ejemplo |
+|---------|---------|
+| Listar | `procesos`, `programas abiertos` |
+| Matar | `kill chrome`, `mata notepad` |
+
+### Sonido
+| Comando | Ejemplo |
+|---------|---------|
+| Volumen | `volumen 50`, `subir volumen` |
+| Silenciar | `mute`, `silenciar` |
+
+### Ventanas
+| Comando | Ejemplo |
+|---------|---------|
+| Minimizar | `minimizar`, `minimize` |
+| Maximizar | `maximizar`, `maximize` |
+| Cerrar | `cerrar ventana`, `close` |
+
+### Herramientas
+| Comando | Ejemplo |
+|---------|---------|
+| Calculadora | `cuanto es 2+2*3`, `calc 15% de 200` |
+| Notas | `nota: comprar leche`, `notas` |
+| Timer | `timer 5 minutos`, `temporizador 30s` |
+| Captura | `captura de pantalla`, `screenshot` |
+| Portapapeles | `clipboard`, `copiar`, `borrar clipboard` |
+| Moneda | `dado`, `coin`, `cara o cruz` |
+| Azar | `random`, `azar entre 1 y 10` |
+| Clima | `clima`, `weather`, `temperatura` |
+| Conversión | `100 km a millas`, `5 kg a libras` |
+| Moneda | `100 usd a cop`, `50 eur a usd` |
+| Búsqueda | `busca internet python`, `google noticias` |
+| Archivos | `busca factura`, `limpiar temp` |
+| Texto | `contar palabras`, `mayusculas`, `base64 encode` |
+| Ayuda | `help`, `ayuda`, `comandos` |
+
+### AI tools (function calling)
+
+Si el comando no se reconoce localmente, Aegis usa la IA:
 
 | Herramienta | Descripción |
 |-------------|-------------|
 | `web_search` | Buscar en la web vía DuckDuckGo |
 | `open_website` | Abrir una URL en el navegador |
-| `open_app` | Abrir aplicaciones (Chrome, VS Code, Notepad, etc.) |
-| `open_folder` | Abrir carpetas del sistema (Descargas, Escritorio, Documentos, etc.) |
+| `open_app` | Abrir aplicaciones |
+| `open_folder` | Abrir carpetas del sistema |
 | `run_command` | Ejecutar comandos en terminal |
 | `list_files` | Listar contenido de un directorio |
 | `read_file` | Leer contenido de un archivo |
