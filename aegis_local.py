@@ -66,19 +66,30 @@ ALARMS = Alarms()
 
 
 class LocalExecutor:
-    def __init__(self, notify=None):
+    def __init__(self, notify=None, memory=None):
         self._notes = {}
         self._note_counter = 0
         self._notify = notify
+        self._memory = memory
         self._history_cmds = []
 
     def try_execute(self, text: str) -> str | None:
         t = text.strip().lower()
+
+        # Check alias first
+        if self._memory:
+            aliased = self._memory.resolve_alias(text)
+            if aliased and aliased != text:
+                return f"Alias executed. {self.try_execute(aliased) or 'Done.'}"
+
         self._history_cmds.append(t)
         if len(self._history_cmds) > 50:
             self._history_cmds.pop(0)
 
         checks = [
+            self._match_memory,
+            self._match_alias,
+            self._match_learn,
             self._match_time_date,
             self._match_open,
             self._match_system,
@@ -798,6 +809,77 @@ class LocalExecutor:
             ALARMS.add(25 * 60, "Pomodoro session ended", lambda x: self._notify(x) if self._notify else None)
             return "Pomodoro: 25 min timer started. Focus!"
 
+    def _match_memory(self, t: str, raw: str) -> str | None:
+        if not self._memory:
+            return None
+
+        if re.search(r"\b(?:estad[ií]sticas?|stats|estad[ií]sticas?\s+de\s+uso|qu[eé]\s+sabes\s+de\s+m[ií]|memory\s*stats)\b", t):
+            return self._memory.stats()
+
+        if re.search(r"\b(?:qu[eé]\s+sabes?|dime\s+lo\s+que\s+sabes?|qu[eé]\s+has\s+aprendido|knowledge|conocimiento)\b", t):
+            facts = self._memory.all_facts()
+            if facts:
+                return f"What I know:\n" + facts
+            return "I haven't learned anything yet. Teach me with: recuerda que [tema] es [info]"
+
+        if re.search(r"\b(?:comandos\s+frecuentes|frecuentes|frequent|top\s*commands|m[áa]s\s+usados)\b", t):
+            top = self._memory.get_frequent_commands(10)
+            if top:
+                lines = [f"{i+1}. '{cmd}' ({n}x)" for i, (cmd, n) in enumerate(top)]
+                return "Your most used commands:\n" + "\n".join(lines)
+            return "No commands recorded yet."
+
+    def _match_alias(self, t: str, raw: str) -> str | None:
+        if not self._memory:
+            return None
+
+        m = re.search(r"(?:crea|create|define|alias|atajo)\s*(?:el\s+)?(?:alias|comando|shortcut)\s*(?:de\s+)?(?:llamado|para)?\s*[`'\"]*(\w+)[`'\"]*\s*(?:como|para|->|=>|=|:)?\s*(.+)", raw, re.IGNORECASE)
+        if m:
+            alias = m.group(1).strip().lower()
+            command = m.group(2).strip()
+            self._memory.set_alias(alias, command)
+            return f"Alias saved: '{alias}' -> '{command}'"
+
+        if re.search(r"\b(?:mis\s+alias|alias\s+guardados|ver\s+alias|show\s+aliases)\b", t):
+            a = self._memory.all_aliases()
+            if a:
+                return f"Your aliases:\n{a}"
+            return "No aliases defined. Use: alias 'nombre' como 'comando'"
+
+        m = re.search(r"borrar\s+(?:el\s+)?alias\s+['\"]*(\w+)['\"]*", t)
+        if m:
+            alias = m.group(1).strip().lower()
+            if self._memory.resolve_alias(alias):
+                self._memory.data["aliases"].pop(alias, None)
+                self._memory.save()
+                return f"Alias '{alias}' deleted."
+            return f"Alias '{alias}' not found."
+
+    def _match_learn(self, t: str, raw: str) -> str | None:
+        if not self._memory:
+            return None
+
+        m = re.search(r"(?:recuerda que|aprende que|remember|learn|guarda que|ten en cuenta que)\s+(.+?)\s+(?:es|son)\s+(.+)", raw, re.IGNORECASE)
+        if not m:
+            m = re.search(r"(?:recuerda que|aprende que|remember|learn|guarda que|ten en cuenta que)\s+(.+?):\s*(.+)", raw, re.IGNORECASE)
+        if m:
+            label = m.group(1).strip().lower()
+            content = m.group(2).strip()
+            if label and content:
+                self._memory.learn_fact(label, content)
+                return f"Learned: {label} = {content[:80]}"
+
+        if re.search(r"\b(?:olvida|delete|forget|borra|elimina)\s+(?:lo\s+que\s+)?(?:s[eé]\s+)?(?:de\s+)?(.+)", t):
+            target = re.search(r"(?:olvida|delete|forget|borra|elimina)\s+(?:lo\s+que\s+)?(?:s[eé]\s+)?(?:de\s+)?(.+)", t)
+            if target:
+                q = target.group(1).strip()
+                results = self._memory.search_facts(q)
+                if results:
+                    for r in results:
+                        self._memory.delete_fact(r["label"])
+                    return f"Forgot about '{q}'."
+                return f"Nothing found about '{q}'."
+
     def _match_help(self, t: str, raw: str) -> str | None:
         if re.search(r"\b(?:help|ayuda|comandos|commands|qu[eé] puedes hacer|que puedes hacer|funciones|tutorial)\b", t):
             return """I can do many things without AI. Examples:
@@ -813,6 +895,7 @@ Tools: timer 5m, notes, calculator, dice, coin flip
 Text: count words, uppercase, base64 encode
 Web: weather, currency 100 usd to cop, search web
 Windows: minimize, maximize, close window
+Learning: recuerda que mi color favorito es el azul, que sabes, stats, alias
 Help: help, commands
 
 Or just ask normally and I'll figure it out."""

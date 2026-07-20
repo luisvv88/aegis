@@ -7,6 +7,7 @@ from datetime import datetime
 
 from aegis_config import AegisConfig
 from aegis_local import LocalExecutor
+from aegis_memory import AegisMemory
 from aegis_provider import AegisProvider
 from aegis_stt import AegisSTT
 from aegis_tools import AegisTools, TOOL_DEFINITIONS
@@ -18,7 +19,8 @@ class AegisCore:
     def __init__(self, config: AegisConfig, ui: AegisUI):
         self.config = config
         self.ui = ui
-        self.local = LocalExecutor(notify=self._on_local_notify)
+        self.memory = AegisMemory()
+        self.local = LocalExecutor(notify=self._on_local_notify, memory=self.memory)
         self.tools = AegisTools(log_callback=self._on_tool_log)
         self.tts = AegisTTS(voice=config.voice)
         self.stt = AegisSTT(
@@ -92,6 +94,7 @@ Respond in the same language the user is using."""
         """Try local execution. Returns True if handled locally."""
         result = self.local.try_execute(text)
         if result:
+            self.memory.log_command(text, source="local")
             self._history.append({"role": "user", "content": text})
             self._history.append({"role": "assistant", "content": result})
             self.ui.sig_add_message.emit(result, False)
@@ -171,6 +174,7 @@ Respond in the same language the user is using."""
 
             tool_calls_remaining = 5
             all_text = ""
+            total_tool_calls = 0
 
             while tool_calls_remaining > 0:
                 tool_calls_remaining -= 1
@@ -207,6 +211,7 @@ Respond in the same language the user is using."""
                 if collected:
                     self.ui.sig_stream_end.emit(collected)
                 self.ui.sig_set_status.emit("thinking")
+                total_tool_calls += len(tcs)
                 tool_results = []
                 for tc in tcs:
                     fn = tc.get("function", {})
@@ -240,6 +245,10 @@ Respond in the same language the user is using."""
 
             if all_text:
                 self._history.append({"role": "assistant", "content": all_text})
+                self.memory.log_command(self._history[-2]["content"], source="ai")
+                self.memory.log_ai_interaction(
+                    self._history[-2]["content"], all_text, total_tool_calls
+                )
                 if self.config.tts_enabled:
                     self.tts.speak(all_text)
 
