@@ -1,137 +1,139 @@
-# Aegis — AI Desktop Assistant
+# Aegis — Asistente de PC con IA
 
-**Aegis** is an expert AI assistant for Windows with voice and text interaction, powered by DeepSeek V4 Flash via OpenRouter. It features offline speech recognition (Vosk), natural TTS (edge-tts), and a suite of system tools for PC automation.
+> Creado por [@luisvv88](https://github.com/luisvv88)
 
----
-
-## Features
-
-- **Chat interface** — PyQt6 modern UI with dark/light/purple themes
-- **Voice input** — Offline STT via Vosk (Spanish model included)
-- **Voice output** — edge-tts with 9 Spanish/English voices
-- **Tool calling** — AI can execute commands, open apps/websites/files, search the web, manage reminders, and more
-- **Streaming responses** — Real-time token-by-token output
-- **Persistent config** — Settings saved to `config/config.json`
-- **API key via env** — No secrets in code, uses `OPENROUTER_API_KEY`
+**Aegis** es un asistente de IA experto para Windows con interacción por voz y texto. Utiliza DeepSeek V4 Flash vía OpenRouter, reconocimiento de voz offline (Vosk), síntesis de voz natural (edge-tts) y un conjunto completo de herramientas para automatizar tu PC.
 
 ---
 
-## Requirements
+## Características
+
+- **Interfaz de chat** — UI moderna en PyQt6 con temas oscuro/claro/púrpura
+- **Entrada por voz** — STT offline con Vosk (modelo español incluido)
+- **Salida por voz** — TTS con edge-tts, 9 voces en español e inglés
+- **Llamada de herramientas** — Aegis puede ejecutar comandos, abrir apps/sitios/archivos, buscar en la web, gestionar recordatorios y más
+- **Respuestas en streaming** — Salida de token por token en tiempo real
+- **Configuración persistente** — Ajustes guardados en `config/config.json`
+- **API key por entorno** — Sin secretos en el código, usa `OPENROUTER_API_KEY`
+
+---
+
+## Requisitos
 
 - Python 3.12+
-- Windows 10/11 (sounddevice requires Windows)
-- Microphone (optional, for voice input)
+- Windows 10/11 (sounddevice requiere Windows)
+- Micrófono (opcional, para entrada por voz)
 
 ---
 
-## Installation
+## Instalación
 
 ```bash
 cd Aegis
 pip install -r requirements.txt
 ```
 
-### Vosk Model
+### Modelo Vosk
 
-Download a Vosk model and place it at `config/vosk_model/`. For Spanish:
+Descarga un modelo Vosk y colócalo en `config/vosk_model/`. Para español:
 
 ```bash
-# The app auto-downloads it on first run if missing.
-# Or manually download from:
+# La app lo descarga automáticamente al primer inicio si no existe.
+# O descárgalo manualmente desde:
 # https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip
-# Extract to: config/vosk_model/
+# Extrae en: config/vosk_model/
 ```
 
-### API Key
+### Clave de API
 
-Set your OpenRouter API key as an environment variable:
+Establece tu clave de OpenRouter como variable de entorno:
 
 ```bash
-set OPENROUTER_API_KEY=sk-or-v1-your-key-here
+set OPENROUTER_API_KEY=sk-or-v1-tu-clave-aqui
 ```
 
-Or put it in `config/config.json` (this file is gitignored).
+O puedes ponerla directamente en `config/config.json` (este archivo está en `.gitignore` y no se sube al repositorio).
 
 ---
 
-## Usage
+## Cómo usar
 
 ```bash
 python main.py
 ```
 
-### Text Input
-Type in the chat box and press Enter. Aegis responds with streaming text.
+### Entrada de texto
+Escribe en la caja de chat y presiona Enter. Aegis responde con texto en streaming.
 
-### Voice Input
-Click the 🎤 button and speak. Aegis transcribes offline via Vosk and processes your request. Click again to stop.
+### Entrada por voz
+Haz clic en el botón 🎤 y habla. Aegis transcribe offline mediante Vosk y procesa tu solicitud. Vuelve a hacer clic para detener.
 
-### Settings
-Click the ⚙ gear icon to configure:
-- API key, base URL, model
-- Voice (TTS)
-- Theme (dark/light/purple)
-- Voice input/output toggles
-- Your name
-
----
-
-## Tools
-
-Aegis can use these tools via AI function calling:
-
-| Tool | Description |
-|------|-------------|
-| `web_search` | Search the web via DuckDuckGo |
-| `open_website` | Open a URL in the default browser |
-| `open_app` | Launch applications (Chrome, VS Code, Notepad, etc.) |
-| `open_folder` | Open system folders (Downloads, Desktop, Documents, etc.) |
-| `run_command` | Execute terminal commands |
-| `list_files` | List directory contents |
-| `read_file` | Read file contents |
-| `write_file` | Write content to a file |
-| `set_reminder` | Set a timed reminder |
-| `calculate` | Evaluate mathematical expressions |
-| `get_time` | Get current date and time |
+### Configuración
+Haz clic en el engranaje ⚙ para configurar:
+- Clave de API, URL base, modelo
+- Voz (TTS)
+- Tema (oscuro/claro/púrpura)
+- Activar/desactivar voz
+- Tu nombre
 
 ---
 
-## System Prompt
+## Herramientas
 
-Aegis uses a master prompt that makes it behave as an expert-level computer assistant with deep knowledge across hardware, OS, networking, programming, cybersecurity, and AI. It always responds in the user's language with structured diagnosis and solutions.
+Aegis puede usar estas herramientas mediante function calling de la IA:
+
+| Herramienta | Descripción |
+|-------------|-------------|
+| `web_search` | Buscar en la web vía DuckDuckGo |
+| `open_website` | Abrir una URL en el navegador |
+| `open_app` | Abrir aplicaciones (Chrome, VS Code, Notepad, etc.) |
+| `open_folder` | Abrir carpetas del sistema (Descargas, Escritorio, Documentos, etc.) |
+| `run_command` | Ejecutar comandos en terminal |
+| `list_files` | Listar contenido de un directorio |
+| `read_file` | Leer contenido de un archivo |
+| `write_file` | Escribir contenido en un archivo |
+| `set_reminder` | Crear un recordatorio temporizado |
+| `calculate` | Evaluar expresiones matemáticas |
+| `get_time` | Obtener fecha y hora actual |
 
 ---
 
-## Project Structure
+## Prompt del sistema
+
+Aegis usa un prompt maestro que lo hace comportarse como un asistente informático de nivel experto, con conocimientos profundos en hardware, sistemas operativos, redes, programación, ciberseguridad e IA. Siempre responde en el idioma del usuario con diagnósticos estructurados y soluciones claras.
+
+---
+
+## Estructura del proyecto
 
 ```
 Aegis/
-├── main.py                 # Entry point
-├── aegis_config.py         # Configuration manager (env + JSON)
-├── aegis_core.py           # Orchestrator (AI + tools + voice)
-├── aegis_provider.py       # OpenRouter streaming client
-├── aegis_stt.py            # Vosk offline speech-to-text
-├── aegis_tts.py            # edge-tts voice output
-├── aegis_tools.py          # Tool definitions and execution
-├── aegis_ui.py             # PyQt6 chat interface
+├── main.py                 # Punto de entrada
+├── aegis_config.py         # Gestor de configuración (entorno + JSON)
+├── aegis_core.py           # Orquestador (IA + herramientas + voz)
+├── aegis_provider.py       # Cliente OpenRouter con streaming
+├── aegis_stt.py            # Voz a texto offline con Vosk
+├── aegis_tts.py            # Salida de voz con edge-tts
+├── aegis_tools.py          # Definición y ejecución de herramientas
+├── aegis_ui.py             # Interfaz de chat PyQt6
 ├── config/
-│   ├── config.json         # Persisted settings (gitignored)
-│   └── vosk_model/         # Vosk offline model (gitignored)
-├── .env.example            # API key template
+│   ├── config.json         # Ajustes persistidos (gitignored)
+│   └── vosk_model/         # Modelo offline Vosk (gitignored)
+├── .env.example            # Plantilla de clave de API
 ├── requirements.txt
 └── README.md
 ```
 
 ---
 
-## Model
+## Modelo
 
-Default model: `deepseek/deepseek-v4-flash` via OpenRouter.
+Modelo por defecto: `deepseek/deepseek-v4-flash` vía OpenRouter.
 
-You can change the model, base URL, and API key in Settings.
+Puedes cambiar el modelo, la URL base y la clave de API desde el panel de Configuración.
 
 ---
 
-## License
+## Licencia
 
 MIT
