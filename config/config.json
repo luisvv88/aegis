@@ -1,0 +1,15 @@
+{
+  "api_key": "",
+  "base_url": "https://openrouter.ai/api/v1",
+  "model": "deepseek/deepseek-v4-flash",
+  "max_tokens": 4096,
+  "temperature": 0.3,
+  "voice": "Charon",
+  "theme": "dark",
+  "stt_enabled": true,
+  "tts_enabled": true,
+  "mic_device": "",
+  "speaker_device": "",
+  "timezone": "America/Bogota",
+  "user_name": ""
+}

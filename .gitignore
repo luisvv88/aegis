@@ -1,0 +1,7 @@
+config/config.json
+.env
+__pycache__/
+*.pyc
+config/vosk_model/
+tools/
+*.log
